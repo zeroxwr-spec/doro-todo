@@ -1,0 +1,471 @@
+<!doctype html>
+<title>番茄钟 + 待办清单</title>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>番茄钟 + 待办清单</title>
+    <style>
+      /* 先定义页面会反复使用的颜色，后面改风格会更方便 */
+      :root {
+        --bg-start: #fff6e8;
+        --bg-end: #ffe0d2;
+        --card: rgba(255, 255, 255, 0.82);
+        --text: #2d1f1a;
+        --muted: #7b6359;
+        --accent: #e4572e;
+        --accent-dark: #c63d17;
+        --line: rgba(122, 99, 89, 0.18);
+        --success: #4e8f5b;
+        --danger: #b9382f;
+        --shadow: 0 18px 45px rgba(110, 58, 34, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: var(--text);
+        background: linear-gradient(135deg, var(--bg-start), var(--bg-end));
+      }
+
+      /* 整个页面内容居中，并限制最大宽度 */
+      .page {
+        width: min(960px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 48px 0 40px;
+      }
+
+      .hero {
+        text-align: center;
+        margin-bottom: 28px;
+      }
+
+      .hero h1 {
+        margin: 0 0 10px;
+        font-size: clamp(2rem, 4vw, 3.2rem);
+      }
+
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 1rem;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        border-radius: 24px;
+        padding: 26px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px);
+      }
+
+      .card h2 {
+        margin: 0 0 18px;
+        font-size: 1.4rem;
+      }
+
+      .timer-panel {
+        text-align: center;
+      }
+
+      /* 数字显示做得大一些，像真正的计时器 */
+      .time {
+        margin: 10px 0 24px;
+        font-size: clamp(3.4rem, 8vw, 5.6rem);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+
+      .timer-note {
+        margin: 0 0 18px;
+        color: var(--muted);
+      }
+
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+
+      button {
+        border: none;
+        border-radius: 999px;
+        padding: 12px 20px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.18s ease, opacity 0.18s ease,
+          background-color 0.18s ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      .primary-btn {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .primary-btn:hover {
+        background: var(--accent-dark);
+      }
+
+      .secondary-btn {
+        background: #fff;
+        color: var(--text);
+        border: 1px solid var(--line);
+      }
+
+      .todo-form {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      input[type="text"] {
+        flex: 1;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 13px 15px;
+        font-size: 1rem;
+        background: rgba(255, 255, 255, 0.95);
+      }
+
+      input[type="text"]:focus {
+        outline: 2px solid rgba(228, 87, 46, 0.2);
+        border-color: var(--accent);
+      }
+
+      .todo-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .todo-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(123, 99, 89, 0.12);
+      }
+
+      .todo-item span {
+        flex: 1;
+        line-height: 1.5;
+      }
+
+      /* 完成后的任务显示删除线，视觉上更容易区分 */
+      .todo-item.completed span {
+        color: var(--muted);
+        text-decoration: line-through;
+      }
+
+      .checkbox {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--success);
+        cursor: pointer;
+      }
+
+      .delete-btn {
+        background: rgba(185, 56, 47, 0.1);
+        color: var(--danger);
+        padding: 10px 14px;
+      }
+
+      .empty {
+        margin: 20px 0 0;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      @media (max-width: 760px) {
+        .page {
+          padding-top: 28px;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .todo-form {
+          flex-direction: column;
+        }
+
+        .todo-form button {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <h1>番茄钟 + 待办清单</h1>
+        <p>专注 25 分钟，把今天要做的事一条条完成。</p>
+      </section>
+
+      <section class="grid">
+        <article class="card timer-panel">
+          <h2>番茄钟</h2>
+          <p class="timer-note">默认 25:00，可以开始、暂停、重置。</p>
+          <div id="timeDisplay" class="time">25:00</div>
+
+          <div class="button-row">
+            <button id="startBtn" class="primary-btn">Start</button>
+            <button id="pauseBtn" class="secondary-btn">Pause</button>
+            <button id="resetBtn" class="secondary-btn">Reset</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>待办清单</h2>
+
+          <!-- 用表单包住输入框，按回车也可以新增任务 -->
+          <form id="todoForm" class="todo-form">
+            <input
+              id="todoInput"
+              type="text"
+              placeholder="例如：写完今天的作业"
+              maxlength="100"
+            />
+            <button type="submit" class="primary-btn">新增</button>
+          </form>
+
+          <ul id="todoList" class="todo-list"></ul>
+          <p id="emptyState" class="empty">还没有任务，先添加一条吧。</p>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      // ========================
+      // 1. 番茄钟功能
+      // ========================
+
+      // 25 分钟 = 25 * 60 秒
+      const defaultSeconds = 25 * 60;
+
+      // remainingSeconds 表示当前还剩多少秒
+      let remainingSeconds = defaultSeconds;
+
+      // timerId 用来记录 setInterval 的编号，方便暂停或重置时清除
+      let timerId = null;
+
+      const timeDisplay = document.getElementById("timeDisplay");
+      const startBtn = document.getElementById("startBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      // 把秒数转成 mm:ss，例如 1500 -> 25:00
+      function formatTime(totalSeconds) {
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+
+        return (
+          String(minutes).padStart(2, "0") +
+          ":" +
+          String(seconds).padStart(2, "0")
+        );
+      }
+
+      // 每次时间变化后，都调用这个函数来更新页面上的数字
+      function renderTime() {
+        timeDisplay.textContent = formatTime(remainingSeconds);
+      }
+
+      function startTimer() {
+        // 如果已经在计时，就不要重复开启新的计时器
+        if (timerId !== null) {
+          return;
+        }
+
+        timerId = setInterval(() => {
+          remainingSeconds -= 1;
+
+          if (remainingSeconds <= 0) {
+            remainingSeconds = 0;
+            clearInterval(timerId);
+            timerId = null;
+            alert("一个番茄钟完成了，休息一下吧。");
+          }
+
+          renderTime();
+        }, 1000);
+      }
+
+      function pauseTimer() {
+        clearInterval(timerId);
+        timerId = null;
+      }
+
+      function resetTimer() {
+        pauseTimer();
+        remainingSeconds = defaultSeconds;
+        renderTime();
+      }
+
+      startBtn.addEventListener("click", startTimer);
+      pauseBtn.addEventListener("click", pauseTimer);
+      resetBtn.addEventListener("click", resetTimer);
+
+      // ========================
+      // 2. 待办清单功能
+      // ========================
+
+      const todoForm = document.getElementById("todoForm");
+      const todoInput = document.getElementById("todoInput");
+      const todoList = document.getElementById("todoList");
+      const emptyState = document.getElementById("emptyState");
+
+      // localStorage 的键名固定下来，后面读取和保存都用它
+      const storageKey = "pomodoro_todos";
+
+      // 如果本地以前存过数据，就读取；没有就从空数组开始
+      let todos = loadTodos();
+
+      function loadTodos() {
+        const savedTodos = localStorage.getItem(storageKey);
+
+        if (!savedTodos) {
+          return [];
+        }
+
+        try {
+          return JSON.parse(savedTodos);
+        } catch (error) {
+          console.error("待办数据解析失败：", error);
+          return [];
+        }
+      }
+
+      function saveTodos() {
+        localStorage.setItem(storageKey, JSON.stringify(todos));
+      }
+
+      // 每次数组变化后，重新把任务列表画出来
+      function renderTodos() {
+        todoList.innerHTML = "";
+
+        if (todos.length === 0) {
+          emptyState.style.display = "block";
+          return;
+        }
+
+        emptyState.style.display = "none";
+
+        todos.forEach((todo) => {
+          const listItem = document.createElement("li");
+          listItem.className = "todo-item";
+
+          if (todo.completed) {
+            listItem.classList.add("completed");
+          }
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "checkbox";
+          checkbox.checked = todo.completed;
+
+          checkbox.addEventListener("change", () => {
+            toggleTodo(todo.id);
+          });
+
+          const text = document.createElement("span");
+          text.textContent = todo.text;
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.className = "delete-btn";
+          deleteBtn.textContent = "删除";
+
+          deleteBtn.addEventListener("click", () => {
+            deleteTodo(todo.id);
+          });
+
+          listItem.appendChild(checkbox);
+          listItem.appendChild(text);
+          listItem.appendChild(deleteBtn);
+          todoList.appendChild(listItem);
+        });
+      }
+
+      function addTodo(text) {
+        const newTodo = {
+          id: Date.now(),
+          text: text,
+          completed: false,
+        };
+
+        todos.unshift(newTodo);
+        saveTodos();
+        renderTodos();
+      }
+
+      function toggleTodo(id) {
+        todos = todos.map((todo) => {
+          if (todo.id === id) {
+            return {
+              ...todo,
+              completed: !todo.completed,
+            };
+          }
+
+          return todo;
+        });
+
+        saveTodos();
+        renderTodos();
+      }
+
+      function deleteTodo(id) {
+        todos = todos.filter((todo) => todo.id !== id);
+        saveTodos();
+        renderTodos();
+      }
+
+      todoForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        // 去掉前后空格，避免添加空任务
+        const text = todoInput.value.trim();
+
+        if (text === "") {
+          alert("请输入待办事项。");
+          return;
+        }
+
+        addTodo(text);
+        todoInput.value = "";
+        todoInput.focus();
+      });
+
+      // 页面一打开，先把初始界面渲染出来
+      renderTime();
+      renderTodos();
+    </script>
+  </body>
+</html>
